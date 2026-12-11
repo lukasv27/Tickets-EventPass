@@ -1,5 +1,6 @@
 package dev.eventpass.tickets.controller;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,11 +17,12 @@ import dev.eventpass.tickets.service.TicketService;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/interno/tickets")
+@RequestMapping({"/api/v1/interno/tickets", "/interno/tickets"})
 public class TicketInternoController {
 
     private final TicketService ticketService;
 
+    @Autowired
     public TicketInternoController(TicketService ticketService) {
         this.ticketService = ticketService;
     }

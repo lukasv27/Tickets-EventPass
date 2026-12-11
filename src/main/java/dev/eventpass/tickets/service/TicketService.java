@@ -1,9 +1,11 @@
+
 package dev.eventpass.tickets.service;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,10 +28,14 @@ public class TicketService {
 
     private final TicketRepository ticketRepository;
     private final CodigoTicketService codigoTicketService;
+    private final OrdenEmisionLock ordenEmisionLock;
 
-    public TicketService(TicketRepository ticketRepository, CodigoTicketService codigoTicketService) {
+    @Autowired
+    public TicketService(TicketRepository ticketRepository, CodigoTicketService codigoTicketService,
+            OrdenEmisionLock ordenEmisionLock) {
         this.ticketRepository = ticketRepository;
         this.codigoTicketService = codigoTicketService;
+        this.ordenEmisionLock = ordenEmisionLock;
     }
 
     @Transactional
@@ -37,7 +43,16 @@ public class TicketService {
         if (!Objects.equals(request.usuarioId(), usuario.id())) {
             throw new UsuarioNoCoincideException();
         }
+        return emitirValidado(request);
+    }
 
+    @Transactional
+    public ResultadoEmision emitirDesdeServicio(EmitirTicketsRequest request) {
+        return emitirValidado(request);
+    }
+
+    private ResultadoEmision emitirValidado(EmitirTicketsRequest request) {
+        ordenEmisionLock.bloquear(request.ordenId());
         List<Ticket> existentes = ticketRepository.findAllByOrdenIdOrderByNumeroEnOrdenAsc(request.ordenId());
         if (!existentes.isEmpty()) {
             if (!coincidenConSolicitud(existentes, request)) {
@@ -78,6 +93,16 @@ public class TicketService {
                 ticket.getOrdenId(),
                 ticket.getEventoId(),
                 ticket.getEstado()
+            ))
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<TicketEmitidoResponse> listarTicketsPorOrden(Long ordenId) {
+        return ticketRepository.findAllByOrdenIdOrderByNumeroEnOrdenAsc(ordenId).stream()
+            .map(ticket -> new TicketEmitidoResponse(
+                ticket.getTicketId(),
+                ticket.getCodigo()
             ))
             .toList();
     }
