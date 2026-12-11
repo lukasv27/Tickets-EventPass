@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.repository == 'git-john-droid/Tickets-EventPass' && (github.event_name == 'workflow_dispatch' || vars.CD_ENABLED == 'true')
+    if: github.repository == 'lukasv27/Tickets-EventPass' && (github.event_name == 'workflow_dispatch' || vars.CD_ENABLED == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
